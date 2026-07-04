@@ -144,20 +144,107 @@ static esp_err_t plugin_load(plugin_pool_t *pool, const uint8_t *blob, size_t le
 
 void app_main(void)
 {
+    // Demo entry point / 本课程序入口。
+    //
+    // This lesson builds the smallest possible "plugin system":
+    // 1. Prepare a few bytes of Xtensa machine code.
+    // 2. Copy those bytes into PSRAM at runtime.
+    // 3. Map the same PSRAM page as executable memory.
+    // 4. Cast the executable address to a C function pointer and call it.
+    //
+    // 本课做的是一个“最小插件系统”：
+    // 1. 先准备一小段 Xtensa 机器码。
+    // 2. 程序运行时，把这段机器码复制到 PSRAM。
+    // 3. 把同一块 PSRAM 物理页再映射成可执行地址。
+    // 4. 把可执行地址转换成 C 函数指针，然后直接调用。
+    //
+    // The goal is not to build a full scripting language here.
+    // The key teaching point is: code can be loaded dynamically and executed
+    // from PSRAM when the memory mapping and cache synchronization are correct.
+    //
+    // 这里的目标不是实现复杂脚本语言，而是证明：
+    // 只要内存映射和 cache 同步正确，一段运行时写入的机器码
+    // 就可以从 PSRAM 里被 CPU 取指执行。
     ESP_LOGI(TAG, "ESP32-S3 PSRAM minimal plugin demo");
 
+    // Step 1 / 第一步：create the plugin code pool / 创建插件代码池。
+    //
+    // ESP32-S3 separates "writing data" and "fetching instructions".
+    // Therefore this demo uses two virtual addresses for the same PSRAM page:
+    //
+    // pool.write_base:
+    //   Data/write alias. Use it for memcpy(), byte writes, and debug dumps.
+    //   data/write 侧地址。用它来 memcpy() 写入机器码、查看字节内容。
+    //
+    // pool.exec_base:
+    //   Instruction/exec alias. Use it only as the address to execute from.
+    //   instruction/exec 侧地址。只把它当作取指执行的地址。
+    //
+    // The two virtual addresses look different, but they point to the same
+    // physical PSRAM page. This is the core trick of the minimal plugin system.
+    //
+    // 两个虚拟地址看起来不同，但背后指向同一块 PSRAM 物理页。
+    // 这就是本课最小插件系统的核心技巧。
     plugin_pool_t pool;
     ESP_ERROR_CHECK(plugin_pool_create(&pool));
 
+    // Step 2 / 第二步：load the built-in plugin blob / 加载内置插件机器码。
+    //
+    // s_plugin_blob is not C source code. It is already assembled machine code:
+    // s_plugin_blob 不是 C 源码，而是已经汇编好的机器码：
+    //
+    //   entry a1, 32
+    //   movi.n a2, 42
+    //   retw.n
+    //
+    // In the ESP32-S3 windowed ABI, return value goes through register a2.
+    // So "movi.n a2, 42" means this tiny plugin returns 42.
+    //
+    // 在 ESP32-S3 的 windowed ABI 里，函数返回值放在 a2 寄存器。
+    // 所以 "movi.n a2, 42" 的意思就是：这个插件函数返回 42。
+    //
+    // plugin_load() performs three important jobs:
+    // 1. Copy machine code through write_base.
+    // 2. Synchronize cache: D-cache writeback, I-cache invalidate, then isync.
+    // 3. Return a function pointer that points to exec_base, not write_base.
+    //
+    // plugin_load() 会做三件关键事情：
+    // 1. 通过 write_base 把机器码写入 PSRAM。
+    // 2. 同步 cache：D-cache 写回、I-cache 失效、最后 isync。
+    // 3. 返回 exec_base 侧的函数指针，不能返回 write_base 侧地址。
     plugin_entry_t entry = NULL;
     ESP_ERROR_CHECK(plugin_load(&pool, s_plugin_blob, sizeof(s_plugin_blob), &entry));
 
-    // Calling this pointer fetches instructions from PSRAM through the IBUS mapping.
-    // 调用这个函数指针时，CPU 会通过 IBUS 映射从 PSRAM 取指执行。
+    // Step 3 / 第三步：call the dynamically loaded plugin / 调用动态加载的插件。
+    //
+    // Calling entry() makes the CPU fetch instructions from PSRAM through the
+    // executable IBUS mapping. This single line is the main demonstration:
+    // normal C code is calling machine code that was loaded at runtime.
+    //
+    // 调用 entry() 时，CPU 会通过可执行的 IBUS 映射从 PSRAM 取指。
+    // 这一行就是最核心的演示：
+    // 普通 C 代码调用了“刚刚在运行时加载进去”的机器码。
     int result = entry();
+
+    // Step 4 / 第四步：print the result / 打印执行结果。
+    //
+    // If the plugin ran correctly, it returns 42.
+    // Seeing this log means the whole path worked:
+    // PSRAM write -> cache sync -> executable alias -> function call.
+    //
+    // 如果插件成功执行，会返回 42。
+    // 看到这个日志，就说明整条链路已经跑通：
+    // PSRAM 写入 -> cache 同步 -> exec alias 取指 -> 函数调用。
     ESP_LOGI(TAG, "plugin returned %d", result);
     ESP_LOGI(TAG, "PASS: code was written through PSRAM data alias and executed through exec alias");
 
+    // Keep the demo task alive / 保持演示任务运行。
+    //
+    // app_main() could return in ESP-IDF, but keeping the task alive makes the
+    // serial monitor output stable for recording and classroom demonstration.
+    //
+    // 在 ESP-IDF 里 app_main() 返回也可以。
+    // 但教学录屏时保持任务运行，串口日志更稳定，也方便学生观察。
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
