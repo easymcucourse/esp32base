@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860">
+  <defs>
+    <style>
+      .title { font: 800 34px "Segoe UI", Arial, sans-serif; fill: #172033; }
+      .subtitle { font: 18px "Segoe UI", Arial, sans-serif; fill: #5d6b7f; }
+      .h { font: 800 24px "Segoe UI", Arial, sans-serif; fill: #172033; }
+      .label { font: 700 18px "Segoe UI", Arial, sans-serif; fill: #172033; }
+      .small { font: 15px "Segoe UI", Arial, sans-serif; fill: #4d5b6c; }
+      .tiny { font: 13px "Segoe UI", Arial, sans-serif; fill: #5d6b7f; }
+      .code { font: 15px Consolas, "Cascadia Mono", monospace; fill: #18212f; }
+      .panel { rx: 14; fill: #ffffff; stroke: #c9d4e5; stroke-width: 2; }
+      .static { fill: #e8f5ff; stroke: #5b9ac8; stroke-width: 2; }
+      .interp { fill: #f5fbef; stroke: #6fa766; stroke-width: 2; }
+      .jit { fill: #fff0d9; stroke: #d89531; stroke-width: 2; }
+      .box { rx: 8; fill: #ffffff; stroke: #c9d4e5; stroke-width: 1.6; }
+      .darkbox { rx: 8; fill: #24344f; stroke: #172033; stroke-width: 1.6; }
+      .darktext { font: 700 16px "Segoe UI", Arial, sans-serif; fill: #ffffff; }
+      .arrow { stroke: #303a49; stroke-width: 2.4; fill: none; marker-end: url(#arrow); }
+      .thin { stroke: #8b97a8; stroke-width: 1.6; fill: none; marker-end: url(#arrowSmall); }
+      .badge { rx: 14; fill: #172033; }
+      .badgeText { font: 700 14px "Segoe UI", Arial, sans-serif; fill: #ffffff; }
+      .good { fill: #e8f5ff; stroke: #5b9ac8; }
+      .mid { fill: #fff7df; stroke: #d89531; }
+      .warn { fill: #fceeee; stroke: #d77a7a; }
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L12,4 L0,8 Z" fill="#303a49"/>
+    </marker>
+    <marker id="arrowSmall" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#8b97a8"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="860" fill="#f7f9fc"/>
+  <text x="58" y="58" class="title">Static Compilation vs Interpretation vs JIT</text>
+  <text x="60" y="88" class="subtitle">Three ways to turn a program or expression into work done by the CPU.</text>
+
+  <!-- Shared input -->
+  <rect x="460" y="120" width="480" height="76" class="box"/>
+  <text x="700" y="150" text-anchor="middle" class="label">Example input</text>
+  <text x="700" y="180" text-anchor="middle" class="code">5 - 3 + 9</text>
+  <path d="M700 196 V232" class="arrow"/>
+
+  <!-- Column panels -->
+  <rect x="60" y="250" width="400" height="520" class="panel"/>
+  <rect x="500" y="250" width="400" height="520" class="panel"/>
+  <rect x="940" y="250" width="400" height="520" class="panel"/>
+
+  <rect x="80" y="272" width="360" height="54" class="static"/>
+  <text x="260" y="307" text-anchor="middle" class="h">Static Compilation</text>
+
+  <rect x="520" y="272" width="360" height="54" class="interp"/>
+  <text x="700" y="307" text-anchor="middle" class="h">Interpretation</text>
+
+  <rect x="960" y="272" width="360" height="54" class="jit"/>
+  <text x="1140" y="307" text-anchor="middle" class="h">JIT Compilation</text>
+
+  <!-- Static flow -->
+  <rect x="104" y="355" width="312" height="58" class="box"/>
+  <text x="260" y="379" text-anchor="middle" class="label">Before running</text>
+  <text x="260" y="401" text-anchor="middle" class="small">source code is compiled once</text>
+  <path d="M260 413 V444" class="arrow"/>
+
+  <rect x="104" y="444" width="312" height="70" class="darkbox"/>
+  <text x="260" y="472" text-anchor="middle" class="darktext">Native machine code</text>
+  <text x="260" y="497" text-anchor="middle" class="code" fill="#ffffff">app.bin / firmware</text>
+  <path d="M260 514 V548" class="arrow"/>
+
+  <rect x="104" y="548" width="312" height="58" class="box"/>
+  <text x="260" y="572" text-anchor="middle" class="label">CPU executes directly</text>
+  <text x="260" y="594" text-anchor="middle" class="small">fast, predictable, fixed at build time</text>
+
+  <rect x="104" y="636" width="312" height="44" class="good"/>
+  <text x="260" y="663" text-anchor="middle" class="small">Best for normal embedded firmware</text>
+  <rect x="104" y="692" width="312" height="44" class="warn"/>
+  <text x="260" y="719" text-anchor="middle" class="small">Cannot change code logic at runtime</text>
+
+  <!-- Interpretation flow -->
+  <rect x="544" y="355" width="312" height="58" class="box"/>
+  <text x="700" y="379" text-anchor="middle" class="label">Read text at runtime</text>
+  <text x="700" y="401" text-anchor="middle" class="code">"5-3+9"</text>
+  <path d="M700 413 V444" class="arrow"/>
+
+  <rect x="544" y="444" width="312" height="70" class="box"/>
+  <text x="700" y="472" text-anchor="middle" class="label">Parser creates operations</text>
+  <text x="700" y="497" text-anchor="middle" class="code">sub(5,3), add(2,9)</text>
+  <path d="M700 514 V548" class="arrow"/>
+
+  <rect x="544" y="548" width="312" height="58" class="box"/>
+  <text x="700" y="572" text-anchor="middle" class="label">Interpreter calls functions</text>
+  <text x="700" y="594" text-anchor="middle" class="small">add_func() / sub_func()</text>
+
+  <rect x="544" y="636" width="312" height="44" class="good"/>
+  <text x="700" y="663" text-anchor="middle" class="small">Easy to understand and modify</text>
+  <rect x="544" y="692" width="312" height="44" class="mid"/>
+  <text x="700" y="719" text-anchor="middle" class="small">Slower: parses/dispatches operations</text>
+
+  <!-- JIT flow -->
+  <rect x="984" y="355" width="312" height="58" class="box"/>
+  <text x="1140" y="379" text-anchor="middle" class="label">Read text at runtime</text>
+  <text x="1140" y="401" text-anchor="middle" class="code">"5-3+9"</text>
+  <path d="M1140 413 V444" class="arrow"/>
+
+  <rect x="984" y="444" width="312" height="70" class="box"/>
+  <text x="1140" y="472" text-anchor="middle" class="label">Generate machine code</text>
+  <text x="1140" y="497" text-anchor="middle" class="code">movi + addi + retw</text>
+  <path d="M1140 514 V548" class="arrow"/>
+
+  <rect x="984" y="548" width="312" height="58" class="box"/>
+  <text x="1140" y="572" text-anchor="middle" class="label">Execute generated code</text>
+  <text x="1140" y="594" text-anchor="middle" class="small">function pointer jumps to PSRAM exec alias</text>
+
+  <rect x="984" y="636" width="312" height="44" class="good"/>
+  <text x="1140" y="663" text-anchor="middle" class="small">Fast repeated execution after compile</text>
+  <rect x="984" y="692" width="312" height="44" class="mid"/>
+  <text x="1140" y="719" text-anchor="middle" class="small">Needs code generation and cache sync</text>
+
+  <!-- Top connectors from input -->
+  <path d="M700 232 H260 V250" class="thin"/>
+  <path d="M700 232 V250" class="thin"/>
+  <path d="M700 232 H1140 V250" class="thin"/>
+
+  <!-- Bottom comparison strip -->
+  <rect x="100" y="800" width="1200" height="40" rx="8" fill="#172033"/>
+  <text x="700" y="826" text-anchor="middle" class="badgeText">
+    Static: compile before run  |  Interpretation: execute meaning step by step  |  JIT: compile during run, then execute generated machine code
+  </text>
+</svg>

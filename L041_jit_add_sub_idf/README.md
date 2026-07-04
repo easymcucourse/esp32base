@@ -21,6 +21,10 @@ bench:1+3+6
 
 程序会先生成一次 JIT 代码，然后让解释器和 JIT 各运行 1000 次，显示总耗时和平均每次耗时。这个计时只比较“执行时间”，不把 JIT 编译时间算进去。
 
+## 英文图示
+
+![Static Compilation vs Interpretation vs JIT](compile-interpret-jit.svg)
+
 ## 教学重点
 
 输入 `5-3+9` 后，解释器做的是：

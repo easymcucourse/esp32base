@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="760" viewBox="0 0 1180 760">
+  <defs>
+    <style>
+      .title { font: 700 30px "Segoe UI", "Microsoft YaHei", Arial, sans-serif; fill: #18212f; }
+      .label { font: 600 17px "Segoe UI", "Microsoft YaHei", Arial, sans-serif; fill: #18212f; }
+      .small { font: 14px "Segoe UI", "Microsoft YaHei", Arial, sans-serif; fill: #4d5b6c; }
+      .addr { font: 14px Consolas, "Cascadia Mono", monospace; fill: #18212f; }
+      .tiny { font: 12px "Segoe UI", "Microsoft YaHei", Arial, sans-serif; fill: #5d6b7f; }
+      .wire { stroke: #333b48; stroke-width: 2; fill: none; }
+      .thin { stroke: #8792a2; stroke-width: 1.6; fill: none; }
+      .arrow { marker-end: url(#arrow); }
+      .cpu { fill: #d9eef7; stroke: #466274; stroke-width: 1.5; }
+      .decoder { fill: #3f5f93; stroke: #223958; stroke-width: 1.5; }
+      .decoder-text { font: 700 17px "Segoe UI", "Microsoft YaHei", Arial, sans-serif; fill: #fff; }
+      .iram { fill: #e8f5ff; stroke: #5b9ac8; stroke-width: 1.4; }
+      .dram { fill: #eaf7e9; stroke: #66a260; stroke-width: 1.4; }
+      .psram-data { fill: #fff0d9; stroke: #c98a2a; stroke-width: 1.4; }
+      .psram-exec { fill: #f5e8ff; stroke: #9b70bd; stroke-width: 1.4; }
+      .note { fill: #fff9d9; stroke: #d1ad31; stroke-width: 1.2; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#333b48"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="760" fill="#ffffff"/>
+  <text x="54" y="54" class="title">ESP32-S3 Address Decode and Memory Map</text>
+  <text x="56" y="82" class="small">The CPU issues a virtual address. Address decode/MMU routes each address range to internal IRAM, internal DRAM, or external PSRAM data/exec windows.</text>
+
+  <!-- CPU and decoder -->
+  <rect x="70" y="335" width="120" height="68" class="cpu"/>
+  <text x="130" y="374" text-anchor="middle" class="label">CPU</text>
+  <text x="208" y="323" class="addr">0x42800000</text>
+  <line x1="190" y1="369" x2="280" y2="369" class="wire arrow"/>
+
+  <rect x="280" y="325" width="142" height="88" class="decoder"/>
+  <text x="351" y="360" text-anchor="middle" class="decoder-text">Address</text>
+  <text x="351" y="386" text-anchor="middle" class="decoder-text">MMU / Cache</text>
+
+  <!-- Main trunk -->
+  <path d="M422 369 H498 V135" class="wire"/>
+  <path d="M498 135 H585" class="wire arrow"/>
+  <path d="M498 135 V610" class="thin"/>
+
+  <!-- Internal IRAM branch -->
+  <path d="M498 170 H585" class="wire arrow"/>
+  <text x="512" y="124" class="addr">0x40370000</text>
+  <text x="512" y="152" class="addr">0x403DFFFF</text>
+  <rect x="585" y="95" width="188" height="30" class="iram"/>
+  <rect x="585" y="125" width="188" height="30" class="iram"/>
+  <rect x="585" y="155" width="188" height="30" class="iram"/>
+  <rect x="585" y="185" width="188" height="30" class="iram"/>
+  <text x="679" y="116" text-anchor="middle" class="small">Internal IRAM</text>
+  <text x="679" y="146" text-anchor="middle" class="small">Instruction RAM</text>
+  <text x="679" y="176" text-anchor="middle" class="small">Fast code</text>
+  <text x="679" y="206" text-anchor="middle" class="small">ISR code</text>
+  <path d="M773 145 H842" class="thin"/>
+  <text x="852" y="149" class="small">IBus / I-cache instruction fetch</text>
+
+  <!-- Internal DRAM branch -->
+  <path d="M498 302 H585" class="wire arrow"/>
+  <text x="512" y="278" class="addr">0x3FC80000</text>
+  <text x="512" y="326" class="addr">0x3FDFFFFF</text>
+  <rect x="585" y="250" width="188" height="30" class="dram"/>
+  <rect x="585" y="280" width="188" height="30" class="dram"/>
+  <rect x="585" y="310" width="188" height="30" class="dram"/>
+  <rect x="585" y="340" width="188" height="30" class="dram"/>
+  <rect x="585" y="370" width="188" height="30" class="dram"/>
+  <text x="679" y="271" text-anchor="middle" class="small">Internal DRAM</text>
+  <text x="679" y="301" text-anchor="middle" class="small">Globals</text>
+  <text x="679" y="331" text-anchor="middle" class="small">Heap</text>
+  <text x="679" y="361" text-anchor="middle" class="small">Stack</text>
+  <text x="679" y="391" text-anchor="middle" class="small">DMA data</text>
+  <path d="M773 310 H842" class="thin"/>
+  <text x="852" y="314" class="small">DBus / D-cache data access</text>
+
+  <!-- PSRAM data branch -->
+  <path d="M498 474 H585" class="wire arrow"/>
+  <text x="512" y="448" class="addr">0x3C000000</text>
+  <text x="512" y="497" class="addr">0x3FFFFFFF</text>
+  <rect x="585" y="430" width="188" height="30" class="psram-data"/>
+  <rect x="585" y="460" width="188" height="30" class="psram-data"/>
+  <rect x="585" y="490" width="188" height="30" class="psram-data"/>
+  <rect x="585" y="520" width="188" height="30" class="psram-data"/>
+  <text x="679" y="451" text-anchor="middle" class="small">External PSRAM</text>
+  <text x="679" y="481" text-anchor="middle" class="small">data alias</text>
+  <text x="679" y="511" text-anchor="middle" class="small">write_base</text>
+  <text x="679" y="541" text-anchor="middle" class="small">0x3c040000</text>
+  <path d="M773 475 H842" class="thin"/>
+  <text x="852" y="468" class="small">DBus / D-cache</text>
+  <text x="852" y="489" class="small">memcpy writes machine code</text>
+
+  <!-- PSRAM exec branch -->
+  <path d="M498 610 H585" class="wire arrow"/>
+  <text x="512" y="586" class="addr">0x42000000</text>
+  <text x="512" y="634" class="addr">0x43FFFFFF</text>
+  <rect x="585" y="570" width="188" height="30" class="psram-exec"/>
+  <rect x="585" y="600" width="188" height="30" class="psram-exec"/>
+  <rect x="585" y="630" width="188" height="30" class="psram-exec"/>
+  <rect x="585" y="660" width="188" height="30" class="psram-exec"/>
+  <text x="679" y="591" text-anchor="middle" class="small">External PSRAM</text>
+  <text x="679" y="621" text-anchor="middle" class="small">exec alias</text>
+  <text x="679" y="651" text-anchor="middle" class="small">exec_base</text>
+  <text x="679" y="681" text-anchor="middle" class="small">0x42800000</text>
+  <path d="M773 615 H842" class="thin"/>
+  <text x="852" y="608" class="small">IBus / I-cache</text>
+  <text x="852" y="629" class="small">function pointer executes here</text>
+
+  <!-- Shared physical PSRAM note -->
+  <path d="M789 536 C875 536, 875 615, 789 615" class="thin"/>
+  <rect x="902" y="522" width="210" height="98" rx="6" class="note"/>
+  <text x="1007" y="548" text-anchor="middle" class="label">Same PSRAM Physical Page</text>
+  <text x="1007" y="576" text-anchor="middle" class="addr">paddr = 0x00040000</text>
+  <text x="1007" y="601" text-anchor="middle" class="small">write via data alias, execute via exec alias</text>
+
+  <!-- Bottom rule -->
+  <rect x="70" y="700" width="1040" height="38" rx="6" fill="#f7f9fc" stroke="#c9d4e5"/>
+  <text x="590" y="724" text-anchor="middle" class="small">Key rule: normal data access uses the data address; machine-code execution uses the exec address; after writing code, run D-cache writeback, I-cache invalidate, and isync.</text>
+</svg>

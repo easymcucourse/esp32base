@@ -312,18 +312,56 @@ static esp_err_t build_jit_code(jit_pool_t *pool, const expression_t *expr, jit_
     uint8_t code[JIT_CODE_SIZE] = {0};
     uint8_t *out = code;
 
+    // 下面这几行就是本课最核心的 JIT 代码生成部分。
+    // out 指针指向 code[] 缓冲区当前位置，每调用一个 emit_xxx()，
+    // 就往 code[] 里写入一条 Xtensa 机器指令，并自动把 out 往后移动。
+
+    // 第一条指令：生成函数入口。
+    // emit_entry() 写入的是：
+    //   entry a1, 32
+    //
+    // 这条指令建立 Xtensa windowed ABI 需要的栈帧。
+    // 因为后面我们会把生成出来的机器码当作普通 C 函数调用，
+    // 所以它也要像普通函数一样，有正确的入口格式。
     emit_entry(&out);
+
+    // 第二条指令：把表达式的第一个数字放进 a2。
+    // emit_movi_n_a2() 写入的是：
+    //   movi.n a2, initial
+    //
+    // 在 ESP32-S3 Xtensa C ABI 里，函数返回值放在 a2 寄存器。
+    // 所以这里可以把 a2 理解成“当前计算结果 result”。
+    // 例如表达式开头是 5，就先生成：movi.n a2, 5。
     if (!emit_movi_n_a2(&out, expr->initial)) {
         return ESP_ERR_INVALID_ARG;
     }
 
+    // 后面的每一个 +n 或 -n，都生成一条 addi 指令。
+    //
+    // 解释器的思路是：
+    //   看到 +，调用 add_func(result, n)
+    //   看到 -，调用 sub_func(result, n)
+    //
+    // JIT 的思路更直接：
+    //   看到 +n，就生成 addi a2, a2, +n
+    //   看到 -n，就生成 addi a2, a2, -n
+    //
+    // 因为 a2 一直保存当前结果，所以每条 addi 都是在更新 a2。
     for (int i = 0; i < expr->op_count; i++) {
+        // 把 + 和 - 统一成 addi 的立即数 imm。
+        // 加法使用正数，减法使用负数。
         int imm = (expr->ops[i] == '+') ? expr->numbers[i] : -expr->numbers[i];
         if (!emit_addi_a2(&out, imm)) {
             return ESP_ERR_INVALID_ARG;
         }
     }
 
+    // 最后一条指令：函数返回。
+    // emit_retw() 写入的是：
+    //   retw.n
+    //
+    // 执行到这里时，a2 里已经是最终计算结果。
+    // retw.n 返回到 C 调用者，C 代码就能拿到这个 int 返回值。
     emit_retw(&out);
 
     size_t len = (size_t)(out - code);
@@ -385,6 +423,159 @@ static void run_benchmark(jit_pool_t *pool, const expression_t *expr)
     }
 }
 
+// 打印串口使用说明。
+// 普通表达式用于看“解释器步骤 + JIT 结果”。
+// bench: 前缀用于看“解释器执行时间 vs JIT 执行时间”。
+static void print_help(void)
+{
+    printf("\n");
+    printf("L041 JIT add/sub demo for ESP32-S3\n");
+    printf("Input examples: 5-3+9, 10+2-4, 7+8\n");
+    printf("Benchmark example: bench:1+3+6\n");
+    printf("Tiny JIT limit: first number 0..95, later numbers 0..127.\n\n");
+}
+
+// 从串口读取一整行。
+//
+// 这个函数故意不用 fgets()，而是逐字符读取。
+// 原因：有些 USB 串口环境会让 fgets() 提前返回，导致只输入 1 个字符就被处理。
+//
+// 现在的规则很简单：
+// 1. 每次调用先打印一次 expr> 提示符。
+// 2. 用户输入的字符先放进 line 缓冲区。
+// 3. 只有收到回车 '\r' 或 '\n' 后，才返回 true，让主循环处理整行。
+// 4. 空行直接重新等待，不交给表达式解析器。
+static bool read_expression_line(char *line, size_t line_size)
+{
+    size_t line_len = 0;
+    static bool skip_lf_after_cr = false;
+
+    printf("expr> ");
+    fflush(stdout);
+
+    while (true) {
+        int ch = getchar();
+        if (ch == EOF) {
+            clearerr(stdin);
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
+
+        // 许多串口工具发送 CRLF，也就是 '\r' 后面紧跟 '\n'。
+        // 收到 '\r' 时已经处理整行，后面的 '\n' 要跳过，避免多处理一次空行。
+        if (ch == '\n' && skip_lf_after_cr) {
+            skip_lf_after_cr = false;
+            continue;
+        }
+        skip_lf_after_cr = false;
+
+        // 支持退格，方便终端里改错。
+        if (ch == '\b' || ch == 0x7f) {
+            if (line_len > 0) {
+                line_len--;
+                printf("\b \b");
+                fflush(stdout);
+            }
+            continue;
+        }
+
+        // 普通可打印字符先进入缓冲区，不立即执行。
+        if (ch != '\r' && ch != '\n') {
+            if (isprint((unsigned char)ch) && line_len < line_size - 1) {
+                line[line_len++] = (char)ch;
+                putchar(ch);
+                fflush(stdout);
+            }
+            continue;
+        }
+
+        if (ch == '\r') {
+            skip_lf_after_cr = true;
+        }
+
+        line[line_len] = '\0';
+        printf("\n");
+
+        // 空行不报错，只重新显示提示符。
+        if (line[0] == '\0') {
+            printf("expr> ");
+            fflush(stdout);
+            line_len = 0;
+            continue;
+        }
+
+        return true;
+    }
+}
+
+// 处理用户输入的一整行。
+// 这部分对应教学里的主流程：
+// 1. 判断是不是 bench 模式。
+// 2. 解析表达式。
+// 3. 普通模式：解释执行一次，再 JIT 编译并执行一次。
+// 4. bench 模式：解释器和 JIT 各执行 1000 次并比较耗时。
+static void handle_expression_line(jit_pool_t *pool, char *line)
+{
+    // 默认是普通教学模式。
+    // 如果前缀是 bench:，就切到性能测试模式。
+    char *input = line;
+    bool is_bench = false;
+    if (strncmp(input, "bench:", 6) == 0) {
+        is_bench = true;
+        input += 6;
+    }
+
+    // 第一步：把字符串解析成 expression_t。
+    // 例如 "5-3+9" 解析成：
+    //   initial = 5
+    //   ops     = {'-', '+'}
+    //   numbers = {3, 9}
+    expression_t expr;
+    if (!parse_expression(input, &expr)) {
+        printf("Parse error. Use numbers with + and -, for example: 5-3+9\n\n");
+        return;
+    }
+
+    // 第二步：检查这个表达式能不能用本课的“迷你 JIT”表示。
+    // 因为我们只生成 movi.n 和 addi，所以数字范围不能太大。
+    if (!expression_fits_tiny_jit(&expr)) {
+        printf("This teaching JIT only supports small immediates. Try: 5-3+9\n\n");
+        return;
+    }
+
+    if (is_bench) {
+        run_benchmark(pool, &expr);
+        return;
+    }
+
+    // 普通模式第一段：解释执行。
+    // 这里会真的调用 add_func/sub_func，并把每一步打印出来。
+    int interpreter_result = run_interpreter(&expr, true);
+
+    // 普通模式第二段：JIT 编译。
+    // build_jit_code 会把表达式翻译成机器码，写入 PSRAM，并返回函数指针。
+    jit_entry_t entry = NULL;
+    size_t jit_len = 0;
+    esp_err_t err = build_jit_code(pool, &expr, &entry, &jit_len);
+    if (err != ESP_OK) {
+        printf("JIT build failed: %s\n\n", esp_err_to_name(err));
+        return;
+    }
+
+    // 普通模式第三段：执行 JIT 生成的函数。
+    // 这一步 CPU 会从 PSRAM exec alias 取指执行。
+    int jit_result = entry();
+    printf("JIT result = %d\n", jit_result);
+
+    // 最后比较解释器和 JIT 的结果。
+    // 两边一致，说明“解释执行”和“动态生成机器码执行”语义相同。
+    if (interpreter_result == jit_result) {
+        printf("PASS: interpreter result == JIT result == %d\n\n", jit_result);
+    } else {
+        printf("FAIL: interpreter=%d JIT=%d\n\n", interpreter_result, jit_result);
+    }
+}
+
 void app_main(void)
 {
     // 关闭标准输入输出缓冲，让串口终端交互更及时。
@@ -399,91 +590,16 @@ void app_main(void)
     jit_pool_t pool;
     ESP_ERROR_CHECK(jit_pool_create(&pool));
 
-    // 打印串口使用说明。
-    // 普通表达式用于看“解释器步骤 + JIT 结果”。
-    // bench: 前缀用于看“解释器执行时间 vs JIT 执行时间”。
-    printf("\n");
-    printf("L041 JIT add/sub demo for ESP32-S3\n");
-    printf("Input examples: 5-3+9, 10+2-4, 7+8\n");
-    printf("Benchmark example: bench:1+3+6\n");
-    printf("Tiny JIT limit: first number 0..95, later numbers 0..127.\n\n");
+    print_help();
 
     // 串口输入缓冲区。
-    // 这里不做复杂命令行编辑，只读取一整行，例如 "5-3+9"。
+    // 例如用户在串口输入 5-3+9 后按回车，line 里保存的就是 "5-3+9"。
+    // app_main() 只负责“读一行 -> 处理一行”，方便从主流程讲起。
+    // 具体的逐字符输入细节在 read_expression_line() 里。
+    // 具体的解释执行和 JIT 流程在 handle_expression_line() 里。
     char line[96];
     while (true) {
-        // 每一轮都提示用户输入表达式。
-        printf("expr> ");
-        fflush(stdout);
-
-        // fgets 会从串口读到换行符为止。
-        // 如果暂时没有输入，就让 FreeRTOS 休息一下，再继续等。
-        if (fgets(line, sizeof(line), stdin) == NULL) {
-            vTaskDelay(pdMS_TO_TICKS(100));
-            continue;
-        }
-
-        // 默认是普通教学模式。
-        // 如果前缀是 bench:，就切到性能测试模式。
-        char *input = line;
-        bool is_bench = false;
-        // 输入 bench:1+3+6 时进入性能测试模式。
-        // 普通输入 5-3+9 时进入教学演示模式。
-        if (strncmp(input, "bench:", 6) == 0) {
-            is_bench = true;
-            input += 6;
-        }
-
-        // 第一步：把字符串解析成 expression_t。
-        // 例如 "5-3+9" 解析成：
-        //   initial = 5
-        //   ops     = {'-', '+'}
-        //   numbers = {3, 9}
-        expression_t expr;
-        if (!parse_expression(input, &expr)) {
-            printf("Parse error. Use numbers with + and -, for example: 5-3+9\n\n");
-            continue;
-        }
-
-        // 第二步：检查这个表达式能不能用本课的“迷你 JIT”表示。
-        // 因为我们只生成 movi.n 和 addi，所以数字范围不能太大。
-        if (!expression_fits_tiny_jit(&expr)) {
-            printf("This teaching JIT only supports small immediates. Try: 5-3+9\n\n");
-            continue;
-        }
-
-        // benchmark 模式：
-        // 不打印每一步解释过程，而是解释器/JIT 各运行 1000 次并计时。
-        if (is_bench) {
-            run_benchmark(&pool, &expr);
-            continue;
-        }
-
-        // 普通模式第一段：解释执行。
-        // 这里会真的调用 add_func/sub_func，并把每一步打印出来。
-        int interpreter_result = run_interpreter(&expr, true);
-
-        // 普通模式第二段：JIT 编译。
-        // build_jit_code 会把表达式翻译成机器码，写入 PSRAM，并返回函数指针。
-        jit_entry_t entry = NULL;
-        size_t jit_len = 0;
-        esp_err_t err = build_jit_code(&pool, &expr, &entry, &jit_len);
-        if (err != ESP_OK) {
-            printf("JIT build failed: %s\n\n", esp_err_to_name(err));
-            continue;
-        }
-
-        // 普通模式第三段：执行 JIT 生成的函数。
-        // 这一步 CPU 会从 PSRAM exec alias 取指执行。
-        int jit_result = entry();
-        printf("JIT result = %d\n", jit_result);
-
-        // 最后比较解释器和 JIT 的结果。
-        // 两边一致，说明“解释执行”和“动态生成机器码执行”语义相同。
-        if (interpreter_result == jit_result) {
-            printf("PASS: interpreter result == JIT result == %d\n\n", jit_result);
-        } else {
-            printf("FAIL: interpreter=%d JIT=%d\n\n", interpreter_result, jit_result);
-        }
+        read_expression_line(line, sizeof(line));
+        handle_expression_line(&pool, line);
     }
 }

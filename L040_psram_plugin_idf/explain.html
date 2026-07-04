@@ -162,6 +162,134 @@
       text-align: center;
     }
 
+    .bus-map {
+      display: grid;
+      grid-template-columns: 190px 180px 1fr;
+      grid-template-rows: repeat(4, minmax(112px, auto));
+      gap: 12px;
+      min-width: 940px;
+      align-items: stretch;
+    }
+
+    .cpu-block,
+    .bus-block,
+    .region-block {
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .cpu-block {
+      grid-row: 1 / 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #eef3fa;
+      border-color: #91a8c6;
+    }
+
+    .cpu-block h3,
+    .bus-block h3,
+    .region-block h3 {
+      margin-bottom: 6px;
+    }
+
+    .cpu-block p,
+    .bus-block p,
+    .region-block p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .bus-block {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #f8fbff;
+      border-color: #a5b8d2;
+    }
+
+    .bus-block::before {
+      content: "→";
+      position: absolute;
+      left: -18px;
+      top: calc(50% - 12px);
+      color: var(--accent);
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .bus-block::after {
+      content: "→";
+      position: absolute;
+      right: -18px;
+      top: calc(50% - 12px);
+      color: var(--accent);
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .region-block {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .region-block.iram {
+      background: #eef6ff;
+      border-color: #7eb6df;
+    }
+
+    .region-block.dram {
+      background: #f5fbef;
+      border-color: #7fbd78;
+    }
+
+    .region-block.psram-data {
+      background: #e8f5ff;
+      border-color: #6aa9d8;
+    }
+
+    .region-block.psram-exec {
+      background: #fff0d9;
+      border-color: #d79a3b;
+    }
+
+    .region-addr {
+      display: grid;
+      gap: 6px;
+    }
+
+    .region-addr code {
+      display: inline-block;
+      width: fit-content;
+      background: rgba(255, 255, 255, 0.76);
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .legend-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .legend-item strong {
+      color: var(--ink);
+    }
+
     .flow {
       display: grid;
       grid-template-columns: repeat(7, minmax(130px, 1fr));
@@ -330,6 +458,100 @@
         <div class="card">
           <h3>English</h3>
           <p>The plugin blob is written through the <code>0x3c...</code> data alias, then executed through the <code>0x428...</code> instruction alias.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>ESP32-S3 内部内存与 PSRAM 地址连接图</h2>
+      <div class="diagram" style="margin-bottom: 16px;">
+        <img src="memory-address-decoder.svg" alt="ESP32-S3 address decode and memory map diagram" style="display: block; width: 100%; min-width: 940px; height: auto;">
+      </div>
+      <div class="diagram">
+        <div class="bus-map">
+          <div class="cpu-block">
+            <h3>CPU Core</h3>
+            <p>CPU 既要取指令，也要读写数据。取指走 IBus，数据访问走 DBus。</p>
+          </div>
+
+          <div class="bus-block">
+            <h3>IBus + I-cache</h3>
+            <p>Instruction fetch<br>取指通道</p>
+          </div>
+          <div class="region-block iram">
+            <div>
+              <h3>Internal IRAM</h3>
+              <p>芯片内部指令 RAM，速度快，常放高频代码和中断代码。</p>
+            </div>
+            <div class="region-addr">
+              <code>0x4037_0000...</code>
+              <code>0x4038_0000...</code>
+              <span class="field-note">内部 instruction 地址区域</span>
+            </div>
+          </div>
+
+          <div class="bus-block">
+            <h3>DBus + D-cache</h3>
+            <p>Data load/store<br>数据读写通道</p>
+          </div>
+          <div class="region-block dram">
+            <div>
+              <h3>Internal DRAM</h3>
+              <p>芯片内部数据 RAM，常放全局变量、堆、栈和 DMA 相关数据。</p>
+            </div>
+            <div class="region-addr">
+              <code>0x3FC8_0000...</code>
+              <code>0x3FD0_0000...</code>
+              <span class="field-note">内部 data 地址区域</span>
+            </div>
+          </div>
+
+          <div class="bus-block">
+            <h3>DBus + D-cache</h3>
+            <p>Write alias<br>PSRAM 数据窗口</p>
+          </div>
+          <div class="region-block psram-data">
+            <div>
+              <h3>External PSRAM as Data</h3>
+              <p>外部 PSRAM 的 data 映射，用来写入插件机器码。</p>
+            </div>
+            <div class="region-addr">
+              <code>0x3C00_0000...</code>
+              <code>write_base = 0x3c040000</code>
+              <span class="field-note">C 指针 memcpy 使用这个地址</span>
+            </div>
+          </div>
+
+          <div class="bus-block">
+            <h3>IBus + I-cache</h3>
+            <p>Exec alias<br>PSRAM 取指窗口</p>
+          </div>
+          <div class="region-block psram-exec">
+            <div>
+              <h3>External PSRAM as Code</h3>
+              <p>同一块 PSRAM 物理页的 exec 映射，用来执行插件机器码。</p>
+            </div>
+            <div class="region-addr">
+              <code>0x4200_0000...</code>
+              <code>exec_base = 0x42800000</code>
+              <span class="field-note">函数指针调用使用这个地址</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item">
+            <strong>IRAM</strong>：内部指令 RAM，CPU 通过取指通道执行这里的代码。
+          </div>
+          <div class="legend-item">
+            <strong>DRAM</strong>：内部数据 RAM，CPU 通过数据通道读写变量、栈和堆。
+          </div>
+          <div class="legend-item">
+            <strong>PSRAM data alias</strong>：外部 PSRAM 的数据地址窗口，本课用它写入机器码。
+          </div>
+          <div class="legend-item">
+            <strong>PSRAM exec alias</strong>：外部 PSRAM 的取指地址窗口，本课用它执行同一段机器码。
+          </div>
         </div>
       </div>
     </section>
