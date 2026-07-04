@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>L040 ESP32-S3 PSRAM 最小插件系统图解</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18212f;
+      --muted: #5d6b7f;
+      --line: #c9d4e5;
+      --paper: #f7f9fc;
+      --panel: #ffffff;
+      --data: #e8f5ff;
+      --exec: #fff0d9;
+      --phys: #eaf7e9;
+      --warn: #fff6bf;
+      --accent: #1f73b7;
+      --ok: #238636;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.6;
+    }
+
+    header {
+      padding: 36px 24px 24px;
+      background: #172033;
+      color: #fff;
+    }
+
+    header h1 {
+      max-width: 1080px;
+      margin: 0 auto 10px;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    header p {
+      max-width: 1080px;
+      margin: 0 auto;
+      color: #dbe6f7;
+      font-size: 17px;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    section {
+      margin: 0 0 28px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #e9eef6;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.94em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: var(--panel);
+    }
+
+    .diagram {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 18px;
+    }
+
+    .memory-map {
+      display: grid;
+      grid-template-columns: minmax(190px, 1fr) 72px minmax(190px, 1fr);
+      align-items: stretch;
+      gap: 14px;
+      min-width: 760px;
+    }
+
+    .mem-block {
+      min-height: 150px;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mem-block.data {
+      background: var(--data);
+      border-color: #7eb6df;
+    }
+
+    .mem-block.exec {
+      background: var(--exec);
+      border-color: #d79a3b;
+    }
+
+    .mem-block.phys {
+      background: var(--phys);
+      border-color: #7fbd78;
+      grid-column: 1 / 4;
+      min-height: 110px;
+    }
+
+    .addr {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.72);
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 14px;
+    }
+
+    .arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(130px, 1fr));
+      gap: 10px;
+      min-width: 980px;
+    }
+
+    .step {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+      min-height: 128px;
+    }
+
+    .step::after {
+      content: "→";
+      position: absolute;
+      top: 42%;
+      right: -13px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .step:last-child::after {
+      content: "";
+    }
+
+    .num {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      margin-bottom: 8px;
+      color: #fff;
+      background: var(--accent);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .step p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .address-stack {
+      display: grid;
+      gap: 14px;
+      min-width: 860px;
+    }
+
+    .address-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 1fr 1fr;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .address-label {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: #35455f;
+    }
+
+    .address-part {
+      padding: 12px;
+      border-left: 1px solid var(--line);
+      min-height: 92px;
+    }
+
+    .address-part.region {
+      background: #eef6ff;
+    }
+
+    .address-part.page {
+      background: #f5fbef;
+    }
+
+    .address-part.offset {
+      background: #fff8e8;
+    }
+
+    .field {
+      display: block;
+      margin-bottom: 6px;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .field-note {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eef3fa;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .note {
+      border-left: 4px solid var(--ok);
+      padding: 12px 14px;
+      background: #eefaf0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .warn {
+      border-left-color: #d49500;
+      background: var(--warn);
+    }
+
+    @media (max-width: 680px) {
+      header {
+        padding: 28px 18px 22px;
+      }
+
+      main {
+        padding: 22px 14px 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>L040 ESP32-S3 从 PSRAM 动态加载机器码并执行</h1>
+    <p>最小插件系统图解：同一块 PSRAM 物理页被映射成 data/write alias 和 instruction/exec alias，写入与执行走两条不同总线。</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>一句话模型</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>中文</h3>
+          <p>插件 blob 先通过 <code>0x3c...</code> data 地址写入 PSRAM，再通过 <code>0x428...</code> exec 地址作为函数指针执行。</p>
+        </div>
+        <div class="card">
+          <h3>English</h3>
+          <p>The plugin blob is written through the <code>0x3c...</code> data alias, then executed through the <code>0x428...</code> instruction alias.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>内存结构 / Memory Layout</h2>
+      <div class="diagram">
+        <div class="memory-map">
+          <div class="mem-block data">
+            <div>
+              <h3>Data / Write Alias</h3>
+              <p>DBUS + D-cache，可读写，用于 <code>memcpy</code>、校验、打印字节。</p>
+            </div>
+            <span class="addr">0x3c040000</span>
+          </div>
+
+          <div class="arrow">same<br>physical<br>page</div>
+
+          <div class="mem-block exec">
+            <div>
+              <h3>Instruction / Exec Alias</h3>
+              <p>IBUS + I-cache，只用于取指执行，不要当普通数据指针读取。</p>
+            </div>
+            <span class="addr">0x42800000</span>
+          </div>
+
+          <div class="mem-block phys">
+            <div>
+              <h3>PSRAM Physical Page</h3>
+              <p>同一块外部 PSRAM 物理页。<code>ESP_MMU_MMAP_FLAG_PADDR_SHARED</code> 允许它被映射到两个不同虚拟地址。</p>
+            </div>
+            <span class="addr">paddr = 0x00040000, size = 64KB</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>内存地址各部分 / Address Breakdown</h2>
+      <div class="diagram">
+        <div class="address-stack">
+          <div class="address-row">
+            <div class="address-label">Data alias<br>写入地址</div>
+            <div class="address-part region">
+              <span class="field">0x3c</span>
+              <span class="field-note">外部 RAM 的 data 虚拟地址区域，通过 DBUS / D-cache 访问。</span>
+            </div>
+            <div class="address-part page">
+              <span class="field">040</span>
+              <span class="field-note">64KB 页基址的一部分，对应 PSRAM physical page <code>0x00040000</code>。</span>
+            </div>
+            <div class="address-part offset">
+              <span class="field">0000</span>
+              <span class="field-note">页内偏移。插件从页首开始写入，所以偏移为 0。</span>
+            </div>
+          </div>
+
+          <div class="address-row">
+            <div class="address-label">Exec alias<br>执行地址</div>
+            <div class="address-part region">
+              <span class="field">0x428</span>
+              <span class="field-note">外部 RAM 的 instruction 虚拟地址区域，通过 IBUS / I-cache 取指。</span>
+            </div>
+            <div class="address-part page">
+              <span class="field">000</span>
+              <span class="field-note">exec 映射的虚拟页号。它和 data alias 指向同一个物理页。</span>
+            </div>
+            <div class="address-part offset">
+              <span class="field">0000</span>
+              <span class="field-note">与 data alias 保持相同页内偏移：<code>exec = exec_base + offset</code>。</span>
+            </div>
+          </div>
+
+          <div class="address-row">
+            <div class="address-label">PSRAM paddr<br>物理页</div>
+            <div class="address-part region">
+              <span class="field">PSRAM0</span>
+              <span class="field-note">MMU target 为 <code>MMU_TARGET_PSRAM0</code>。</span>
+            </div>
+            <div class="address-part page">
+              <span class="field">0x0004</span>
+              <span class="field-note">物理页高位。由 <code>esp_mmu_vaddr_to_paddr()</code> 从 data alias 查询得到。</span>
+            </div>
+            <div class="address-part offset">
+              <span class="field">0000</span>
+              <span class="field-note">页内偏移。data alias 和 exec alias 共享这一部分。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 16px;">
+        <div class="card">
+          <h3>地址转换公式</h3>
+          <p><code>offset = write_ptr - write_base</code></p>
+          <p><code>exec_ptr = exec_base + offset</code></p>
+        </div>
+        <div class="card">
+          <h3>本次实测地址</h3>
+          <p><code>write_base = 0x3c040000</code></p>
+          <p><code>exec_base = 0x42800000</code></p>
+          <p><code>paddr = 0x00040000</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>运行流程 / Runtime Flow</h2>
+      <div class="diagram">
+        <div class="flow">
+          <div class="step">
+            <span class="num">1</span>
+            <h3>Allocate</h3>
+            <p>从 PSRAM 分配 64KB 对齐页面，得到 data alias。</p>
+          </div>
+          <div class="step">
+            <span class="num">2</span>
+            <h3>Find paddr</h3>
+            <p>用 <code>esp_mmu_vaddr_to_paddr()</code> 找到物理页。</p>
+          </div>
+          <div class="step">
+            <span class="num">3</span>
+            <h3>Map exec</h3>
+            <p>用 <code>esp_mmu_map()</code> 建立可执行映射。</p>
+          </div>
+          <div class="step">
+            <span class="num">4</span>
+            <h3>Copy blob</h3>
+            <p>把 7 字节机器码复制到 data alias。</p>
+          </div>
+          <div class="step">
+            <span class="num">5</span>
+            <h3>D-cache</h3>
+            <p><code>DIR_C2M | TYPE_DATA</code> 写回到 PSRAM。</p>
+          </div>
+          <div class="step">
+            <span class="num">6</span>
+            <h3>I-cache</h3>
+            <p><code>DIR_M2C | TYPE_INST</code> 失效 exec alias 的 I-cache。</p>
+          </div>
+          <div class="step">
+            <span class="num">7</span>
+            <h3>Call</h3>
+            <p><code>isync</code> 后把 exec alias 转为函数指针执行。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>插件机器码 / Plugin Bytes</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Bytes</th>
+            <th>Xtensa instruction</th>
+            <th>作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>36 41 00</code></td>
+            <td><code>entry a1, 32</code></td>
+            <td>建立 windowed ABI 栈帧。</td>
+          </tr>
+          <tr>
+            <td><code>2c a2</code></td>
+            <td><code>movi.n a2, 42</code></td>
+            <td>把返回值 42 放入 <code>a2</code>。</td>
+          </tr>
+          <tr>
+            <td><code>1d f0</code></td>
+            <td><code>retw.n</code></td>
+            <td>按 windowed ABI 返回到 C 调用者。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>关键规则 / Rules</h2>
+      <div class="grid">
+        <div class="note">
+          <h3>只从 data alias 写入</h3>
+          <p>所有 <code>memcpy</code>、字节 dump、校验都使用 <code>write_base</code>。</p>
+        </div>
+        <div class="note">
+          <h3>只从 exec alias 执行</h3>
+          <p>函数指针必须来自 <code>exec_base + offset</code>。</p>
+        </div>
+        <div class="note warn">
+          <h3>不要读 exec alias</h3>
+          <p>把 <code>0x428...</code> 当 C 数据指针读取可能触发 <code>LoadStoreError</code>。</p>
+        </div>
+        <div class="note warn">
+          <h3>同步顺序不能换</h3>
+          <p>必须先 D-cache writeback，再 I-cache invalidate，最后 <code>isync</code>。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
