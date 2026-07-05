@@ -5,3 +5,6 @@
 # ESP-IDF build artifacts
 **/build/
 **/build-*/
+
+# Course examples may clone upstream dependencies locally.
+L035_flac_arduino/micro-flac/
