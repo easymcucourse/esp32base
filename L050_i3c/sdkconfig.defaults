@@ -1,0 +1,14 @@
+# Default target chip: ESP32-P4 (has hardware I3C Master controller)
+# 默认目标芯片：ESP32-P4（内置硬件 I3C 主机控制器）
+CONFIG_IDF_TARGET="esp32p4"
+
+# Connected hardware is ESP32-P4 Chip revision v1.3 (< v3.0)
+# 实际连接的开发板为 ESP32-P4 v1.3（ESP-IDF v6.1 默认编译 >= v3.0，需显式开启 < v3.0 支持）
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_100=y
+
+# Use built-in USB-Serial/JTAG (COM12) as primary console so all boot & app logs print cleanly
+# 将内置 USB-Serial/JTAG 设为默认主串口控制台，确保开机日志与应用日志完整输出
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y

@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1320"/>
+      <stop offset="100%" stop-color="#111C2E"/>
+    </linearGradient>
+    <linearGradient id="topAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="p4Header" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F3B5C"/>
+      <stop offset="100%" stop-color="#122B43"/>
+    </linearGradient>
+    <linearGradient id="imuHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0D4F3E"/>
+      <stop offset="100%" stop-color="#0F322E"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "DejaVu Sans Mono", monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas background / 背景画布 -->
+  <rect width="1600" height="900" fill="#070D17"/>
+  <rect x="16" y="16" width="1568" height="868" rx="22" fill="url(#bgGrad)" stroke="#1E3A5F" stroke-width="2"/>
+  <rect x="40" y="16" width="1520" height="4" rx="2" fill="url(#topAccent)"/>
+
+  <!-- Header / 标题栏 -->
+  <text x="52" y="80" class="sans" font-size="38" font-weight="700" fill="#F8FAFC">I3C 双传感器连线图</text>
+  <text x="1548" y="78" class="sans" font-size="20" fill="#94A3B8" text-anchor="end">ESP32-P4 (WT9932P4-TINY) + 2× 秋月 AE-LSM6DSV16X (130950)</text>
+  <line x1="48" y1="106" x2="1552" y2="106" stroke="#243B55" stroke-width="2"/>
+
+  <!-- Left Card: ESP32-P4 / 左侧主机卡片 -->
+  <rect x="48" y="138" width="486" height="460" rx="16" fill="#131F32" stroke="#38BDF8" stroke-width="2"/>
+  <path d="M48 154 a16 16 0 0 1 16 -16 h454 a16 16 0 0 1 16 16 v72 h-486 z" fill="url(#p4Header)"/>
+  <text x="76" y="182" class="sans" font-size="32" font-weight="700" fill="#F8FAFC">ESP32-P4</text>
+  <text x="76" y="210" class="mono" font-size="16" fill="#93C5FD">WT9932P4-TINY · J1 左排针 · I3C Master</text>
+
+  <!-- ESP32-P4 Terminal Row: 3.3V -->
+  <rect x="68" y="238" width="446" height="72" rx="10" fill="#192840" stroke="#2B4263" stroke-width="1.5"/>
+  <rect x="68" y="238" width="6" height="72" rx="3" fill="#EF4444"/>
+  <text x="90" y="269" class="mono" font-size="23" font-weight="700" fill="#F8FAFC">Pin 25 · 3.3V</text>
+  <text x="90" y="294" class="sans" font-size="15" fill="#94A3B8">电源输出（仅限输出，禁止外部反灌）</text>
+
+  <!-- ESP32-P4 Terminal Row: GND -->
+  <rect x="68" y="324" width="446" height="72" rx="10" fill="#192840" stroke="#2B4263" stroke-width="1.5"/>
+  <rect x="68" y="324" width="6" height="72" rx="3" fill="#94A3B8"/>
+  <text x="90" y="355" class="mono" font-size="23" font-weight="700" fill="#F8FAFC">Pin 26 · GND</text>
+  <text x="90" y="380" class="sans" font-size="15" fill="#94A3B8">参考地（共地连接）</text>
+
+  <!-- ESP32-P4 Terminal Row: GPIO33 SDA -->
+  <rect x="68" y="410" width="446" height="72" rx="10" fill="#192840" stroke="#2B4263" stroke-width="1.5"/>
+  <rect x="68" y="410" width="6" height="72" rx="3" fill="#3B82F6"/>
+  <text x="90" y="441" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">Pin 16 · GPIO33 (SDA)</text>
+  <text x="90" y="466" class="sans" font-size="15" fill="#94A3B8">I3C 数据线（板载丝印 33）</text>
+  <rect x="370" y="427" width="132" height="32" rx="8" fill="#172C4A" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="436" y="449" class="sans" font-size="14" font-weight="600" fill="#93C5FD" text-anchor="middle">内部 2.4kΩ 上拉</text>
+
+  <!-- ESP32-P4 Terminal Row: GPIO32 SCL -->
+  <rect x="68" y="496" width="446" height="72" rx="10" fill="#192840" stroke="#2B4263" stroke-width="1.5"/>
+  <rect x="68" y="496" width="6" height="72" rx="3" fill="#F59E0B"/>
+  <text x="90" y="527" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">Pin 17 · GPIO32 (SCL)</text>
+  <text x="90" y="552" class="sans" font-size="15" fill="#94A3B8">I3C 时钟线（板载丝印 32）</text>
+  <rect x="358" y="513" width="144" height="32" rx="8" fill="#3A280E" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="430" y="535" class="sans" font-size="14" font-weight="600" fill="#FCD34D" text-anchor="middle">2.4kΩ + 驱动补丁</text>
+
+  <!-- Bottom-Left Callout: Pull-up & Breadboard Notes -->
+  <rect x="48" y="616" width="486" height="148" rx="14" fill="#122134" stroke="#2F5D8A" stroke-width="1.5"/>
+  <text x="72" y="649" class="sans" font-size="19" font-weight="700" fill="#38BDF8">硬件上拉与接线注意</text>
+  <text x="72" y="681" class="sans" font-size="15" fill="#CBD5E1">• ESP32-P4 仅 GPIO32 / GPIO33 支持硬件可编程内部上拉</text>
+  <text x="72" y="710" class="sans" font-size="15" fill="#CBD5E1">• 选用 2.4kΩ（3.3V ≈ 1.38mA ≤ LSM6DSV16X 4mA I_OL）</text>
+  <text x="72" y="739" class="sans" font-size="15" fill="#CBD5E1">• SDA / SCL 接面包板独立空白列，严禁插进 +/- 电源横轨</text>
+
+  <!-- Center Bus Header Pill -->
+  <rect x="570" y="138" width="252" height="38" rx="19" fill="#12243A" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="696" y="163" class="mono" font-size="15" font-weight="600" fill="#BAE6FD" text-anchor="middle">I3C 2-Wire · OD 400k / PP 1M</text>
+
+  <!-- Bus Trunk Top Labels -->
+  <rect x="617" y="194" width="38" height="28" rx="6" fill="#2A1215" stroke="#EF4444" stroke-width="1.5"/>
+  <text x="636" y="213" class="mono" font-size="13" font-weight="700" fill="#FCA5A5" text-anchor="middle">3V3</text>
+  <rect x="657" y="194" width="38" height="28" rx="6" fill="#1E293B" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="676" y="213" class="mono" font-size="13" font-weight="700" fill="#E2E8F0" text-anchor="middle">GND</text>
+  <rect x="697" y="194" width="38" height="28" rx="6" fill="#14233C" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="716" y="213" class="mono" font-size="13" font-weight="700" fill="#93C5FD" text-anchor="middle">SDA</text>
+  <rect x="737" y="194" width="38" height="28" rx="6" fill="#33220B" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="756" y="213" class="mono" font-size="13" font-weight="700" fill="#FCD34D" text-anchor="middle">SCL</text>
+
+  <!-- Vertical Bus Trunk Lines -->
+  <line x1="636" y1="222" x2="636" y2="544" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+  <line x1="676" y1="222" x2="676" y2="598" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+  <line x1="716" y1="222" x2="716" y2="652" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+  <line x1="756" y1="222" x2="756" y2="706" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Left -> Bus Horizontal Connections -->
+  <line x1="534" y1="274" x2="636" y2="274" stroke="#EF4444" stroke-width="4"/>
+  <line x1="534" y1="360" x2="676" y2="360" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="534" y1="446" x2="716" y2="446" stroke="#3B82F6" stroke-width="4"/>
+  <line x1="534" y1="532" x2="756" y2="532" stroke="#F59E0B" stroke-width="4"/>
+
+  <!-- Bus -> IMU-0 Horizontal Connections -->
+  <line x1="636" y1="246" x2="864" y2="246" stroke="#EF4444" stroke-width="4"/>
+  <line x1="676" y1="300" x2="864" y2="300" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="716" y1="354" x2="864" y2="354" stroke="#3B82F6" stroke-width="4"/>
+  <line x1="756" y1="408" x2="864" y2="408" stroke="#F59E0B" stroke-width="4"/>
+
+  <!-- Bus -> IMU-1 Horizontal Connections -->
+  <line x1="636" y1="544" x2="864" y2="544" stroke="#EF4444" stroke-width="4"/>
+  <line x1="676" y1="598" x2="864" y2="598" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="716" y1="652" x2="864" y2="652" stroke="#3B82F6" stroke-width="4"/>
+  <line x1="756" y1="706" x2="864" y2="706" stroke="#F59E0B" stroke-width="4"/>
+
+  <!-- Junction Dots on Trunk -->
+  <circle cx="636" cy="274" r="6" fill="#EF4444" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="636" cy="246" r="6" fill="#EF4444" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="636" cy="544" r="6" fill="#EF4444" stroke="#0B1320" stroke-width="2"/>
+
+  <circle cx="676" cy="360" r="6" fill="#94A3B8" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="676" cy="300" r="6" fill="#94A3B8" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="676" cy="598" r="6" fill="#94A3B8" stroke="#0B1320" stroke-width="2"/>
+
+  <circle cx="716" cy="446" r="6" fill="#3B82F6" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="716" cy="354" r="6" fill="#3B82F6" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="716" cy="652" r="6" fill="#3B82F6" stroke="#0B1320" stroke-width="2"/>
+
+  <circle cx="756" cy="532" r="6" fill="#F59E0B" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="756" cy="408" r="6" fill="#F59E0B" stroke="#0B1320" stroke-width="2"/>
+  <circle cx="756" cy="706" r="6" fill="#F59E0B" stroke="#0B1320" stroke-width="2"/>
+
+  <!-- Left Card Terminal Sockets -->
+  <circle cx="534" cy="274" r="8" fill="#EF4444" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="534" cy="360" r="8" fill="#94A3B8" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="534" cy="446" r="8" fill="#3B82F6" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="534" cy="532" r="8" fill="#F59E0B" stroke="#F8FAFC" stroke-width="2.5"/>
+
+  <!-- Qwiic Wire Color Legend Pill -->
+  <rect x="546" y="730" width="300" height="34" rx="10" fill="#131F32" stroke="#2B4263" stroke-width="1.5"/>
+  <text x="696" y="752" class="sans" font-size="14" fill="#CBD5E1" text-anchor="middle">
+    Qwiic 线色：<tspan fill="#FCA5A5" font-weight="700">红3V3</tspan> · <tspan fill="#E2E8F0" font-weight="700">黑GND</tspan> · <tspan fill="#93C5FD" font-weight="700">蓝SDA</tspan> · <tspan fill="#FCD34D" font-weight="700">黄SCL</tspan>
+  </text>
+
+  <!-- Right Top Card: IMU-0 -->
+  <rect x="864" y="138" width="688" height="298" rx="16" fill="#12222B" stroke="#10B981" stroke-width="2"/>
+  <path d="M864 154 a16 16 0 0 1 16 -16 h656 a16 16 0 0 1 16 16 v52 h-688 z" fill="url(#imuHeader)"/>
+  <text x="890" y="180" class="sans" font-size="25" font-weight="700" fill="#F8FAFC">IMU-0 · 秋月 AE-LSM6DSV16X</text>
+  <text x="1526" y="178" class="mono" font-size="16" fill="#A7F3D0" text-anchor="end">6-Axis IMU (130950)</text>
+
+  <!-- IMU-0 Terminal Labels -->
+  <text x="888" y="253" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">3.3V</text>
+  <text x="888" y="307" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">GND</text>
+  <text x="888" y="361" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">SDA</text>
+  <text x="888" y="415" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">SCL</text>
+  <line x1="994" y1="224" x2="994" y2="416" stroke="#264D49" stroke-width="2"/>
+
+  <!-- IMU-0 SA0 / Dynamic Address Box -->
+  <rect x="1020" y="226" width="506" height="96" rx="12" fill="#172A36" stroke="#285852" stroke-width="1.5"/>
+  <text x="1044" y="264" class="mono" font-size="23" font-weight="700" fill="#F8FAFC">SA0/SDO → GND</text>
+  <rect x="1318" y="240" width="186" height="32" rx="8" fill="#0E382D" stroke="#10B981" stroke-width="1.2"/>
+  <text x="1411" y="261" class="sans" font-size="14" font-weight="600" fill="#6EE7B7" text-anchor="middle">或短接背面 J3 (6A)</text>
+  <text x="1044" y="301" class="mono" font-size="17" fill="#CBD5E1">静态 0x6A · PID ...0B12 → ENTDAA 动态 <tspan fill="#6EE7B7" font-weight="700">0x08</tspan></text>
+
+  <!-- IMU-0 IBI Box -->
+  <rect x="1020" y="338" width="506" height="74" rx="12" fill="#11273A" stroke="#2A658A" stroke-width="1.5"/>
+  <text x="1044" y="382" class="mono" font-size="18" fill="#38BDF8" font-weight="700">INT1 / INT2 / OCS:</text>
+  <text x="1256" y="382" class="sans" font-size="19" font-weight="700" fill="#F8FAFC">悬空</text>
+  <text x="1502" y="382" class="sans" font-size="16" fill="#94A3B8" text-anchor="end">经总线触发 IBI</text>
+
+  <!-- IMU-0 Terminal Sockets -->
+  <circle cx="864" cy="246" r="8" fill="#EF4444" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="864" cy="300" r="8" fill="#94A3B8" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="864" cy="354" r="8" fill="#3B82F6" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="864" cy="408" r="8" fill="#F59E0B" stroke="#F8FAFC" stroke-width="2.5"/>
+
+  <!-- Right Bottom Card: IMU-1 -->
+  <rect x="864" y="466" width="688" height="298" rx="16" fill="#12222B" stroke="#10B981" stroke-width="2"/>
+  <path d="M864 482 a16 16 0 0 1 16 -16 h656 a16 16 0 0 1 16 16 v52 h-688 z" fill="url(#imuHeader)"/>
+  <text x="890" y="508" class="sans" font-size="25" font-weight="700" fill="#F8FAFC">IMU-1 · 秋月 AE-LSM6DSV16X</text>
+  <text x="1526" y="506" class="mono" font-size="16" fill="#A7F3D0" text-anchor="end">6-Axis IMU (130950)</text>
+
+  <!-- IMU-1 Terminal Labels -->
+  <text x="888" y="551" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">3.3V</text>
+  <text x="888" y="605" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">GND</text>
+  <text x="888" y="659" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">SDA</text>
+  <text x="888" y="713" class="mono" font-size="20" font-weight="700" fill="#F8FAFC">SCL</text>
+  <line x1="994" y1="552" x2="994" y2="744" stroke="#264D49" stroke-width="2"/>
+
+  <!-- IMU-1 SA0 / Dynamic Address Box -->
+  <rect x="1020" y="554" width="506" height="96" rx="12" fill="#172A36" stroke="#285852" stroke-width="1.5"/>
+  <text x="1044" y="592" class="mono" font-size="23" font-weight="700" fill="#FDA4AF">SA0/SDO → 3.3V</text>
+  <rect x="1318" y="568" width="186" height="32" rx="8" fill="#0E382D" stroke="#10B981" stroke-width="1.2"/>
+  <text x="1411" y="589" class="sans" font-size="14" font-weight="600" fill="#6EE7B7" text-anchor="middle">或短接背面 J2 (6B)</text>
+  <text x="1044" y="629" class="mono" font-size="17" fill="#CBD5E1">静态 0x6B · PID ...0B92 → ENTDAA 动态 <tspan fill="#6EE7B7" font-weight="700">0x09</tspan></text>
+
+  <!-- IMU-1 IBI Box -->
+  <rect x="1020" y="666" width="506" height="74" rx="12" fill="#11273A" stroke="#2A658A" stroke-width="1.5"/>
+  <text x="1044" y="710" class="mono" font-size="18" fill="#38BDF8" font-weight="700">INT1 / INT2 / OCS:</text>
+  <text x="1256" y="710" class="sans" font-size="19" font-weight="700" fill="#F8FAFC">悬空</text>
+  <text x="1502" y="710" class="sans" font-size="16" fill="#94A3B8" text-anchor="end">经总线触发 IBI</text>
+
+  <!-- IMU-1 Terminal Sockets -->
+  <circle cx="864" cy="544" r="8" fill="#EF4444" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="864" cy="598" r="8" fill="#94A3B8" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="864" cy="652" r="8" fill="#3B82F6" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="864" cy="706" r="8" fill="#F59E0B" stroke="#F8FAFC" stroke-width="2.5"/>
+
+  <!-- Bottom Full-Width Summary Banner -->
+  <rect x="48" y="794" width="1504" height="62" rx="14" fill="#122134" stroke="#38BDF8" stroke-width="1.8"/>
+  <text x="800" y="833" class="sans" font-size="20" font-weight="700" fill="#F1F5F9" text-anchor="middle">
+    <tspan fill="#FCD34D">★</tspan> 秋月跳线要点：<tspan fill="#93C5FD">J1 (10kΩ 上拉) 保持断开</tspan>  ·  <tspan fill="#FCA5A5">J4 (CS 接地) 必须断开（R5 已默认上拉 CS）</tspan>  ·  IBI 复用 SDA/SCL，ENTDAA 自动分配动态地址
+  </text>
+</svg>

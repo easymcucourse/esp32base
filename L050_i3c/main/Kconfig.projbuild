@@ -1,0 +1,41 @@
+menu "L050 I3C Dual LSM6DSV16X Configuration"
+
+    config I3C_MASTER_SDA_IO
+        int "I3C Master SDA GPIO Number (I3C 主机 SDA 引脚)"
+        default 33
+        help
+            GPIO number for the I3C Master SDA data line.
+            On ESP32-P4, only GPIO32 and GPIO33 support the dedicated hardware
+            I3C internal programmable pull-up resistors.
+            I3C 主机 SDA 数据线引脚号。在 ESP32-P4 上，仅 GPIO32 和 GPIO33 支持
+            专用硬件 I3C 内部可编程上拉电阻。
+
+    config I3C_MASTER_SCL_IO
+        int "I3C Master SCL GPIO Number (I3C 主机 SCL 引脚)"
+        default 32
+        help
+            GPIO number for the I3C Master SCL clock line.
+            On ESP32-P4, only GPIO32 and GPIO33 support the dedicated hardware
+            I3C internal programmable pull-up resistors.
+            I3C 主机 SCL 时钟线引脚号。在 ESP32-P4 上，仅 GPIO32 和 GPIO33 支持
+            专用硬件 I3C 内部可编程上拉电阻。
+
+    config I3C_SCL_OD_FREQ_HZ
+        int "I3C Open-Drain SCL Frequency in Hz (开漏模式时钟频率)"
+        default 400000
+        help
+            SCL clock frequency in Open-Drain mode (used for RSTDAA, ENTDAA,
+            and IBI arbitration). 400 kHz is safe for breadboards and jumpers.
+            开漏模式下的 SCL 频率（用于 RSTDAA、ENTDAA 动态地址分配以及 IBI 仲裁）。
+            杜邦线或面包板实验建议设置为 400 kHz。
+
+    config I3C_SCL_PP_FREQ_HZ
+        int "I3C Push-Pull SCL Frequency in Hz (推挽模式时钟频率)"
+        default 1000000
+        help
+            SCL clock frequency in Push-Pull mode (used for SDR data transfers).
+            Start with 1 MHz on fly-wires; can be raised up to 12.5 MHz on a short PCB.
+            推挽模式下的 SCL 频率（用于 SDR 私有数据传输）。
+            飞线演示建议先用 1 MHz；短走线 PCB 上最高可提升至 12.5 MHz。
+
+endmenu
